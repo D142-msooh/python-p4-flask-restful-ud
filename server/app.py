@@ -19,66 +19,44 @@ api = Api(app)
 class Home(Resource):
 
     def get(self):
-        
-        response_dict = {
-            "message": "Welcome to the Newsletter RESTful API",
-        }
-        
-        response = make_response(
-            response_dict,
-            200,
-        )
-
-        return response
+        return {"message": "Welcome to the Newsletter RESTful API"}, 200
 
 api.add_resource(Home, '/')
 
 class Newsletters(Resource):
 
     def get(self):
-        
-        response_dict_list = [n.to_dict() for n in Newsletter.query.all()]
-
-        response = make_response(
-            response_dict_list,
-            200,
-        )
-
-        return response
+        return [n.to_dict() for n in Newsletter.query.all()], 200
 
     def post(self):
-        
         new_record = Newsletter(
             title=request.form['title'],
             body=request.form['body'],
         )
-
         db.session.add(new_record)
         db.session.commit()
-
-        response_dict = new_record.to_dict()
-
-        response = make_response(
-            response_dict,
-            201,
-        )
-
-        return response
+        return new_record.to_dict(), 201
 
 api.add_resource(Newsletters, '/newsletters')
 
 class NewsletterByID(Resource):
 
     def get(self, id):
+        return Newsletter.query.filter_by(id=id).first().to_dict(), 200
 
-        response_dict = Newsletter.query.filter_by(id=id).first().to_dict()
+    def patch(self, id):
+        record = Newsletter.query.filter_by(id=id).first()
+        for attr in request.form:
+            setattr(record, attr, request.form[attr])
+        db.session.add(record)
+        db.session.commit()
+        return record.to_dict(), 200
 
-        response = make_response(
-            response_dict,
-            200,
-        )
-
-        return response
+    def delete(self, id):
+        record = Newsletter.query.filter_by(id=id).first()
+        db.session.delete(record)
+        db.session.commit()
+        return {"message": "record successfully deleted"}, 200
 
 api.add_resource(NewsletterByID, '/newsletters/<int:id>')
 
